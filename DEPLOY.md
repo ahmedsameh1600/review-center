@@ -17,8 +17,31 @@ config.js                  owner/repo/branch/api for the content store
 content/index.json         the content index: { version, site:{...}, items:[...] }
 media/                     uploaded PDFs and cover images land here (empty at first)
 functions/api/[[path]].js  optional admin API: /state /login /logout /site /item /delete /upload
+favicon.ico                multi-size tab icon (16/32/48)
+favicon-16.png             tab icon, tighter crop of the R for legibility at 16px
+favicon-32.png             tab icon
+favicon-48.png             tab icon
+apple-touch-icon.png       180x180, white background for the iOS mask
+mark.png                   the square R + globe mark used in the site header (256px)
+og-image.png               1200x630 link preview
 DEPLOY.md                  this file
 ```
+
+## Branding assets
+
+The header shows `mark.png` next to the centre name, and the footer and intro keep the full
+lockup that is embedded in `app.js` (`var LOGO`). The icons and the preview image were cut
+from that same lockup, so replacing the logo means regenerating `mark.png`, the four
+favicon files, `apple-touch-icon.png` and `og-image.png` together.
+
+`og:image`, `og:url` and the Twitter card point at the absolute URL
+`https://review-center-4iy.pages.dev/`. If the project is renamed or a custom domain is
+added, update those five lines in the `<head>` of `index.html` or the preview card will
+point at the old host.
+
+The admin drawer has a sign-out control under the tabs, visible in all three tabs. It calls
+`RC.logout()` (clears the cookie in server mode, the stored token in token mode) and returns
+the page to the signed-out state.
 
 `content/index.json` ships with two placeholder items so the page is not empty on first
 look. They are meant to be deleted from the panel.
