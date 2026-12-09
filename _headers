@@ -1,0 +1,10 @@
+# The admin logic must never be served from a stale copy: a browser holding an
+# older app.js can show a panel whose sign-out does not exist or does not work.
+/
+  Cache-Control: no-store
+/index.html
+  Cache-Control: no-store
+/app.js
+  Cache-Control: no-store
+/config.js
+  Cache-Control: no-store

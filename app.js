@@ -194,10 +194,26 @@ var RC=(function(){
     try{localStorage.setItem("rc_gh",secret)}catch(e){}
    }).catch(function(error){token="";throw error})
   },
+  state:function(){
+   return fetch(api+"/state?_="+Date.now(),{credentials:"same-origin",cache:"no-store"}).then(function(r){return r.json()}).catch(function(){return null})
+  },
+  reset:function(){admin=false;token=""},
   logout:function(){
-   if(mode==="server")return post("/logout",{}).then(function(){admin=false});
+   if(mode==="server"){
+    // Clear the cookie, then ask the server who we are. A sign-out only counts
+    // when /state answers admin:false; a failed POST must not look like success.
+    function hit(){return post("/logout?_="+Date.now(),{})}
+    return hit().then(RC.state).then(function(s){
+     if(s&&s.admin)return hit().then(RC.state);
+     return s;
+    }).then(function(s){
+     if(s&&s.admin)throw new Error("still_admin");
+     admin=false;
+     return true;
+    });
+   }
    token="";admin=false;try{localStorage.removeItem("rc_gh")}catch(e){}
-   return Promise.resolve()
+   return Promise.resolve(true)
   },
   saveSite:function(site){
    if(mode==="server")return post("/site",{site:site});
@@ -281,19 +297,28 @@ $("f").addEventListener("submit",function(e){
 });
 
 var _lo=$("lo");if(_lo)_lo.addEventListener("click",function(){
- var b=$("lo");
+ var b=$("lo"),st=$("los");
  if(!canEdit){closeD();return}
- b.disabled=true;
- function done(msg){
-  canEdit=false;editId=null;
-  var f=$("f");if(f){f.reset();$("fh").textContent="";$("save").textContent=t("نشر");$("cn").hidden=true}
-  var l=$("t1");if(l)l.textContent="";
-  fillSite({});closeD();render();
-  $("lst").textContent="";
-  b.disabled=false;
-  if(msg)$("status").textContent=msg;
- }
- RC.logout().then(function(){done("")},function(){done("تعذّر إنهاء الجلسة على الخادم. أعد المحاولة.")});
+ if(st)st.textContent="";
+ b.disabled=true;b.textContent="جارٍ الخروج…";
+ function restore(){b.disabled=false;b.textContent="خروج من اللوحة"}
+ RC.logout().then(function(){
+  // Load a fresh document: this tab cannot keep an in-memory admin session or
+  // an older copy of this page that would reopen the panel without a password.
+  location.replace(location.pathname);
+ },function(){
+  restore();
+  if(st)st.textContent="تعذّر إنهاء الجلسة. أعد المحاولة، أو امسح بيانات الموقع من إعدادات المتصفح.";
+ });
+});
+// A tab restored from the back/forward cache keeps the admin state it had in
+// memory, even after the cookie is gone. Re-check the server and drop it.
+window.addEventListener("pageshow",function(e){
+ if(!e.persisted)return;
+ RC.state().then(function(s){
+  if(!s||s.admin)return;
+  RC.reset();canEdit=false;editId=null;closeD();render();
+ });
 });
 RC.init(function(st){
  loginLabel();
@@ -309,3 +334,4 @@ RC.init(function(st){
  });
 });
 })();
+/* build 2026-12-09-signout-1 */

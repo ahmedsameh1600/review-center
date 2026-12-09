@@ -17,6 +17,7 @@ config.js                  owner/repo/branch/api for the content store
 content/index.json         the content index: { version, site:{...}, items:[...] }
 media/                     uploaded PDFs and cover images land here (empty at first)
 functions/api/[[path]].js  optional admin API: /state /login /logout /site /item /delete /upload
+_headers                   cache policy: no-store for index.html, app.js, config.js
 favicon.ico                multi-size tab icon (16/32/48)
 favicon-16.png             tab icon, tighter crop of the R for legibility at 16px
 favicon-32.png             tab icon
@@ -40,8 +41,16 @@ added, update those five lines in the `<head>` of `index.html` or the preview ca
 point at the old host.
 
 The admin drawer has a sign-out control under the tabs, visible in all three tabs. It calls
-`RC.logout()` (clears the cookie in server mode, the stored token in token mode) and returns
-the page to the signed-out state.
+`RC.logout()`, which clears the cookie (server mode) or the stored token (token mode) and then
+asks `/api/state` who it is. The sign-out only counts when the server answers `admin:false`; on
+a failed request it retries once, and if the session still survives it shows the error in the
+outbar instead of pretending to be signed out. On success the page is reloaded into a fresh
+document, so no in-memory admin state (or back/forward-cached copy of the page) can reopen the
+panel without the password.
+
+`_headers` marks `index.html`, `app.js` and `config.js` as `no-store`: a phone that kept an
+older `app.js` would otherwise show a panel built before the sign-out control existed, and no
+amount of tapping would get out of it.
 
 `content/index.json` ships with two placeholder items so the page is not empty on first
 look. They are meant to be deleted from the panel.

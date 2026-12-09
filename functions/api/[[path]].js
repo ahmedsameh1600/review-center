@@ -139,7 +139,11 @@ export async function onRequest(context) {
     }
 
     if (rest === '/logout' && method === 'POST') {
-        return json({ ok: true }, 200, { 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` });
+        // Expire the cookie with an absolute date as well as Max-Age: browsers that
+        // ignore Max-Age on a deletion, or that kept a duplicate copy of the cookie,
+        // would otherwise stay signed in after a sign-out.
+        const clear = `${COOKIE}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax`;
+        return json({ ok: true }, 200, { 'set-cookie': clear });
     }
 
     // Everything below writes content and needs a signed-in admin.
